@@ -124,6 +124,24 @@ def add_energy():
     click('images/energy20.png', wait_time=0.2)
     return True
 
+def wait_with_countdown(seconds: int, label: str = "พักรอทัพกลับมา") -> None:
+    if seconds <= 0:
+        return
+    print(f"{label} {seconds} วินาที...", flush=True)
+    launcher_mode = os.environ.get("BOT_LAUNCHER_MODE") == "1"
+    for remaining in range(seconds, 0, -1):
+        mins, secs = divmod(remaining, 60)
+        if launcher_mode:
+            print(f"[COUNTDOWN]|{label}|{remaining}|{seconds}", flush=True)
+        else:
+            print(f"\r[*] {label}: เหลือ {mins:02d}:{secs:02d} ({remaining} วินาที)   ", end="", flush=True)
+        time.sleep(1)
+    if launcher_mode:
+        print("[COUNTDOWN_DONE]", flush=True)
+        print(f"[+] {label} ครบเวลาแล้ว!", flush=True)
+    else:
+        print(f"\r[+] {label} ครบเวลาแล้ว!                                 ", flush=True)
+
 # ==========================================
 # 3. ลอจิกการทำงานหลัก (ตีซอมบี้)
 # ==========================================
@@ -209,8 +227,7 @@ if __name__ == "__main__":
                     is_attack = False
                     break
                 
-                print(f"พักรอทัพกลับมา {return_wait_seconds} วินาที...")
-                time.sleep(return_wait_seconds)
+                wait_with_countdown(return_wait_seconds, "พักรอทัพกลับมา")
                 
             else:
                 # วิเคราะห์สาเหตุที่ล้มเหลวและแก้ไขสถานการณ์

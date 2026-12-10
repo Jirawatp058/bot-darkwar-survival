@@ -114,6 +114,15 @@ class BotLauncherApp(tk.Tk):
             foreground="#9CA3AF",
             font=("Segoe UI", 8),
         )
+        style.configure(
+            "Countdown.Horizontal.TProgressbar",
+            troughcolor="#1F2937",
+            background="#38BDF8",
+            bordercolor="#1F2937",
+            lightcolor="#38BDF8",
+            darkcolor="#0284C7",
+            thickness=8,
+        )
 
     def _build_ui(self) -> None:
         # Header
@@ -297,6 +306,33 @@ class BotLauncherApp(tk.Tk):
         log_frame = ttk.Frame(self, style="Dark.TFrame", padding=(16, 0, 16, 8))
         log_frame.pack(fill=tk.BOTH, expand=True)
 
+        # Live countdown bar (shown only while waiting for troops to return)
+        self.countdown_frame = tk.Frame(
+            log_frame,
+            bg="#172554",
+            padx=12,
+            pady=8,
+            highlightthickness=1,
+            highlightbackground="#1D4ED8",
+        )
+        self.countdown_label = tk.Label(
+            self.countdown_frame,
+            text="",
+            bg="#172554",
+            fg="#E0F2FE",
+            font=("Segoe UI", 10, "bold"),
+            anchor=tk.W,
+        )
+        self.countdown_label.pack(fill=tk.X)
+        self.countdown_progress = ttk.Progressbar(
+            self.countdown_frame,
+            style="Countdown.Horizontal.TProgressbar",
+            orient=tk.HORIZONTAL,
+            mode="determinate",
+        )
+        self.countdown_progress.pack(fill=tk.X, pady=(6, 0))
+        self._countdown_visible = False
+
         self.log_box = scrolledtext.ScrolledText(
             log_frame,
             wrap=tk.WORD,
@@ -353,6 +389,26 @@ class BotLauncherApp(tk.Tk):
 
     def _set_status(self, text: str, bg: str) -> None:
         self.status_badge.configure(text=text, bg=bg)
+
+    def _update_countdown(self, label: str, remaining: int, total: int) -> None:
+        mins, secs = divmod(max(0, remaining), 60)
+        time_str = f"{mins:02d}:{secs:02d}"
+        if not self._countdown_visible:
+            self.countdown_frame.pack(fill=tk.X, pady=(0, 8), before=self.log_box)
+            self._countdown_visible = True
+        self.countdown_label.configure(
+            text=f"⏳ {label}: เหลือ {time_str} ({remaining} / {total} วินาที)"
+        )
+        self.countdown_progress.configure(maximum=max(1, total))
+        self.countdown_progress["value"] = max(0, total - remaining)
+        self._set_status(f"⏳ รอทัพ {time_str}", "#0369A1")
+
+    def _hide_countdown(self, restore_running: bool = False) -> None:
+        if self._countdown_visible:
+            self.countdown_frame.pack_forget()
+            self._countdown_visible = False
+        if restore_running and self.bot_process is not None:
+            self._set_status("● กำลังรันบอท", "#B45309")
 
     def _log_startup_info(self) -> None:
         self.enqueue_log(f"[System] โฟลเดอร์โปรแกรม: {APP_DIR}", "system")
@@ -438,6 +494,7 @@ class BotLauncherApp(tk.Tk):
         env["PYTHONIOENCODING"] = "utf-8"
         env["PYTHONUTF8"] = "1"
         env["RETURN_WAIT_SECONDS"] = str(wait_seconds)
+        env["BOT_LAUNCHER_MODE"] = "1"
 
         try:
             self.bot_process = subprocess.Popen(
@@ -476,6 +533,15 @@ class BotLauncherApp(tk.Tk):
                     cleaned = line.rstrip("\r\n")
                     if not cleaned:
                         continue
+                    if cleaned.startswith("[COUNTDOWN]|"):
+                        parts = cleaned.split("|")
+                        if len(parts) == 4 and parts[2].isdigit() and parts[3].isdigit():
+                            lbl, rem, tot = parts[1], int(parts[2]), int(parts[3])
+                            self.after(0, lambda l=lbl, r=rem, t=tot: self._update_countdown(l, r, t))
+                        continue
+                    if cleaned == "[COUNTDOWN_DONE]":
+                        self.after(0, lambda: self._hide_countdown(restore_running=True))
+                        continue
                     tag = "info"
                     if "[+]" in cleaned or ">>>" in cleaned or "[✔]" in cleaned:
                         tag = "success"
@@ -507,6 +573,7 @@ class BotLauncherApp(tk.Tk):
 
     def _on_bot_finished(self, return_code: int) -> None:
         self.bot_process = None
+        self._hide_countdown(restore_running=False)
         self.start_btn.configure(state=tk.NORMAL)
         self.update_btn.configure(state=tk.NORMAL)
         self.attack_entry.configure(state=tk.NORMAL)
