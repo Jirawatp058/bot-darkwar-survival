@@ -1,3 +1,4 @@
+import ctypes
 import hashlib
 import os
 import queue
@@ -59,11 +60,26 @@ def creation_flags_no_window() -> int:
 
 class BotLauncherApp(tk.Tk):
     def __init__(self) -> None:
+        if sys.platform == "win32":
+            try:
+                ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
+                    "jirawatp058.DarkwarZombieAutoBot"
+                )
+            except Exception:
+                pass
+
         super().__init__()
         self.title(APP_TITLE)
         self.geometry("760x560")
         self.minsize(640, 460)
         self.configure(bg="#111827")
+
+        icon_path = APP_DIR / "images" / "app.ico"
+        if icon_path.is_file():
+            try:
+                self.iconbitmap(default=str(icon_path))
+            except Exception:
+                pass
 
         self.python_exe = find_python_exe()
         self.git_exe = find_git_exe()

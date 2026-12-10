@@ -213,8 +213,16 @@ if (-not (Test-Path $cscPath)) {
 }
 $stubCs = Join-Path $ScriptDir "LauncherStub.cs"
 $launcherExe = Join-Path $StageDir "DarkwarBot.exe"
+$iconPath = Join-Path $ProjectRoot "images\app.ico"
 
-& $cscPath /nologo /codepage:65001 /target:winexe /optimize+ /out:$launcherExe /reference:System.Windows.Forms.dll $stubCs
+$cscArgs = @("/nologo", "/codepage:65001", "/target:winexe", "/optimize+", "/out:$launcherExe", "/reference:System.Windows.Forms.dll")
+if (Test-Path $iconPath) {
+    $cscArgs += "/win32icon:$iconPath"
+    Write-Host "[+] Embedding icon: $iconPath" -ForegroundColor Green
+}
+$cscArgs += $stubCs
+
+& $cscPath @cscArgs
 if ($LASTEXITCODE -ne 0) { throw "Failed to compile DarkwarBot.exe" }
 Write-Host "[+] Built $launcherExe" -ForegroundColor Green
 
