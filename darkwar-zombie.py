@@ -388,7 +388,7 @@ def attack_zombie_routine(target_level: int = 0):
     # 1. กดปุ่มค้นหา/เรดาร์
     if find_and_click('images/zoom.png'):
         # 2. กดปุ่มรวมพล (Join)
-        if find_and_click('images/join.png'):
+        if find_and_click('images/join.png') or find_and_click('images/joininactive.png'):
             # 2. เลือกแท็บซอมบี้
             if find_and_click('images/sumo_icon.png'):
                 # 2.5 ปรับเลเวลซอมบี้ตามที่ตั้งไว้ (ลากแถบ + OCR)
