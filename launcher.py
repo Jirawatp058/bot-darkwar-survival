@@ -116,12 +116,12 @@ class BotLauncherApp(tk.Tk):
         )
         style.configure(
             "Countdown.Horizontal.TProgressbar",
-            troughcolor="#1F2937",
+            troughcolor="#1E293B",
             background="#38BDF8",
-            bordercolor="#1F2937",
+            bordercolor="#1E293B",
             lightcolor="#38BDF8",
             darkcolor="#0284C7",
-            thickness=8,
+            thickness=5,
         )
 
     def _build_ui(self) -> None:
@@ -303,15 +303,20 @@ class BotLauncherApp(tk.Tk):
         self.clear_btn.pack(side=tk.RIGHT)
 
         # Log area
-        log_frame = ttk.Frame(self, style="Dark.TFrame", padding=(16, 0, 16, 8))
+        log_frame = ttk.Frame(self, style="Dark.TFrame", padding=(16, 0, 16, 4))
         log_frame.pack(fill=tk.BOTH, expand=True)
 
-        # Live countdown bar (shown only while waiting for troops to return)
+        # Fixed-height slot below Log (packed BOTTOM first so ScrolledText never squashes it
+        # and showing/hiding the countdown bar never shifts or resizes the Log box)
+        self.countdown_slot = tk.Frame(log_frame, bg="#111827", height=28)
+        self.countdown_slot.pack(side=tk.BOTTOM, fill=tk.X, pady=(6, 0))
+        self.countdown_slot.pack_propagate(False)
+
         self.countdown_frame = tk.Frame(
-            log_frame,
+            self.countdown_slot,
             bg="#172554",
-            padx=12,
-            pady=8,
+            padx=10,
+            pady=3,
             highlightthickness=1,
             highlightbackground="#1D4ED8",
         )
@@ -320,17 +325,17 @@ class BotLauncherApp(tk.Tk):
             text="",
             bg="#172554",
             fg="#E0F2FE",
-            font=("Segoe UI", 10, "bold"),
+            font=("Segoe UI", 8, "bold"),
             anchor=tk.W,
         )
-        self.countdown_label.pack(fill=tk.X)
+        self.countdown_label.pack(side=tk.LEFT, padx=(0, 10))
         self.countdown_progress = ttk.Progressbar(
             self.countdown_frame,
             style="Countdown.Horizontal.TProgressbar",
             orient=tk.HORIZONTAL,
             mode="determinate",
         )
-        self.countdown_progress.pack(fill=tk.X, pady=(6, 0))
+        self.countdown_progress.pack(side=tk.LEFT, fill=tk.X, expand=True)
         self._countdown_visible = False
 
         self.log_box = scrolledtext.ScrolledText(
@@ -345,7 +350,7 @@ class BotLauncherApp(tk.Tk):
             pady=8,
             state=tk.DISABLED,
         )
-        self.log_box.pack(fill=tk.BOTH, expand=True)
+        self.log_box.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
         self.log_box.tag_config("info", foreground="#E5E7EB")
         self.log_box.tag_config("success", foreground="#34D399")
         self.log_box.tag_config("warn", foreground="#FBBF24")
@@ -394,10 +399,10 @@ class BotLauncherApp(tk.Tk):
         mins, secs = divmod(max(0, remaining), 60)
         time_str = f"{mins:02d}:{secs:02d}"
         if not self._countdown_visible:
-            self.countdown_frame.pack(fill=tk.X, pady=(0, 8), before=self.log_box)
+            self.countdown_frame.pack(fill=tk.BOTH, expand=True)
             self._countdown_visible = True
         self.countdown_label.configure(
-            text=f"⏳ {label}: เหลือ {time_str} ({remaining} / {total} วินาที)"
+            text=f"⏳ {label}: {time_str} ({remaining}/{total} วินาที)"
         )
         self.countdown_progress.configure(maximum=max(1, total))
         self.countdown_progress["value"] = max(0, total - remaining)
