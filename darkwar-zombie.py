@@ -35,24 +35,25 @@ def setup_game_window(window_title):
 def click_safe_ground():
     print("[?] กำลังสแกนหาพื้นที่ว่างๆ (หลบหลีกสิ่งปลูกสร้าง)...")
     try:
-        screen = pyautogui.screenshot()
+        # จับภาพเฉพาะบริเวณหน้าต่างเกม (0, 0, 850, 950) เพื่อไม่ให้คลิกหลุดออกนอกจอเกม
+        screen = pyautogui.screenshot(region=(0, 0, 850, 950))
         screen_np = np.array(screen)
         frame_bgr = cv2.cvtColor(screen_np, cv2.COLOR_RGB2BGR)
         hsv = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2HSV)
 
-        # ช่วงสีของพื้นดินในเกม (Hue: 18-28, Sat: 70-145, Val: 120-195)
-        # ตาเห็นเป็น "สีเขียว" แต่ใน HSV จริงอยู่โทนเหลือง-น้ำตาลอ่อน
-        lower_ground = np.array([18, 70, 120])
-        upper_ground = np.array([28, 145, 195])
+        # ช่วงสีของพื้นหญ้าสีเขียวในเกม (Hue: 28-55, Sat: 80-140, Val: 100-160)
+        # คุมค่า Sat/Val ไม่ให้สูงหรือต่ำเกินไป เพื่อหลบเงาอาคาร, แสงไฟ/ลำแสงสีเขียว และไอคอนใบโคลเวอร์
+        lower_ground = np.array([28, 80, 100])
+        upper_ground = np.array([55, 140, 160])
         mask = cv2.inRange(hsv, lower_ground, upper_ground)
 
-        # ตัด UI ขอบจอออก เพื่อไม่ให้คลิกโดนปุ่ม UI
-        mask[:70, :] = 0    # แถบ UI ด้านบน
-        mask[-80:, :] = 0   # แถบ UI ด้านล่าง
-        mask[:, :100] = 0   # ไอคอน UI ด้านซ้าย
-        mask[:, -50:] = 0   # ไอคอน UI ด้านขวา
+        # ตัด UI ขอบหน้าต่างเกมออก เพื่อไม่ให้คลิกโดนปุ่ม UI หรือแถบประกาศ
+        mask[:150, :] = 0    # แถบไตเติลบาร์ + UI ด้านบน + แถบประกาศ
+        mask[-110:, :] = 0   # แถบ UI ด้านล่าง (ฮีโร่ / แชท / ที่หลบภัย)
+        mask[:, :110] = 0    # ไอคอน UI ด้านซ้าย
+        mask[:, -110:] = 0   # ไอคอน UI ด้านขวา
 
-        # ใช้ erode กัดขอบ mask ออก เว้นระยะห่างจากสิ่งปลูกสร้าง
+        # ใช้ erode กัดขอบ mask ออก เว้นระยะห่างจากสิ่งปลูกสร้างและเส้นขอบอาณาเขต
         kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15))
         mask = cv2.erode(mask, kernel, iterations=1)
 
@@ -74,7 +75,7 @@ def click_safe_ground():
             return False
             
     except Exception as e:
-        # print(f"[!] เกิดข้อผิดพลาดใน click_safe_ground: {e}")
+        print(f"[!] เกิดข้อผิดพลาดใน click_safe_ground: {e}")
         return False
 
 def find_and_click(image_path, confidence=0.8, wait_time=2):
@@ -130,36 +131,37 @@ def attack_zombie_routine():
     
     # 1. กดปุ่มค้นหา/เรดาร์
     if find_and_click('images/zoom.png'):
-        
-        # 2. เลือกแท็บซอมบี้
-        if find_and_click('images/sumo_icon.png'):
-            
-            # 3. กดยืนยันค้นหา 
-            if find_and_click('images/find.png', wait_time=3):
-                print("[+] พบซอมบี้")
+        # 2. กดปุ่มรวมพล (Join)
+        if find_and_click('images/join.png'):
+            # 2. เลือกแท็บซอมบี้
+            if find_and_click('images/sumo_icon.png'):
                 
-                # 4. กดโจมตีซอมบี้บนแผนที่
-                if find_and_click('images/rally.png'):
-                    print("[+] กดรวมพล")
+                # 3. กดยืนยันค้นหา 
+                if find_and_click('images/find.png', wait_time=3):
+                    print("[+] พบซอมบี้")
                     
-                    # 5. เช็คว่าพลังศัตรูตีไหวไหม
-                    if find('images/good_enermy.png') or find('images/same_enermy.png') or find('images/warning_enermy.png'):
-                        print("[+] ศัตรูพลังน้อยกว่า")
+                    # 4. กดโจมตีซอมบี้บนแผนที่
+                    if find_and_click('images/rally.png'):
+                        print("[+] กดรวมพล")
                         
-                        # 6. กดปุ่มเตรียมส่งทัพ
-                        if find_and_click('images/start-rally.png'):
+                        # 5. เช็คว่าพลังศัตรูตีไหวไหม
+                        if find('images/good_enermy.png') or find('images/same_enermy.png') or find('images/warning_enermy.png'):
+                            print("[+] ศัตรูพลังน้อยกว่า")
                             
-                            # เช็คว่ามีคนตีไปแล้วหรือยัง
-                            if find_and_click('images/cancle.png'):
-                                print("[-] ตีซอมบี้ซ้ำคนอื่น ยกเลิก!")
-                                return False
-                            else:
-                                current_time = time.strftime("%H:%M:%S", time.localtime())
-                                print(f">>> ส่งทัพสำเร็จ! เวลา: {current_time} <<<")
-                                return True
-                    else:
-                        # print("[-] ศัตรูพลังเยอะกว่า (หรือหา good_enermy ไม่เจอ)")
-                        return False
+                            # 6. กดปุ่มเตรียมส่งทัพ
+                            if find_and_click('images/start-rally.png'):
+                                
+                                # เช็คว่ามีคนตีไปแล้วหรือยัง
+                                if find_and_click('images/cancle.png'):
+                                    print("[-] ตีซอมบี้ซ้ำคนอื่น ยกเลิก!")
+                                    return False
+                                else:
+                                    current_time = time.strftime("%H:%M:%S", time.localtime())
+                                    print(f">>> ส่งทัพสำเร็จ! เวลา: {current_time} <<<")
+                                    return True
+                        else:
+                            # print("[-] ศัตรูพลังเยอะกว่า (หรือหา good_enermy ไม่เจอ)")
+                            return False
                         
     print("=== ลูปโจมตีล้มเหลว หรือ ไม่พบเป้าหมาย ===")
     return False
@@ -205,7 +207,7 @@ if __name__ == "__main__":
                     break
                 
                 print("พักรอทัพกลับมา 2 นาที (130 วินาที)...")
-                time.sleep(130) 
+                time.sleep(100) 
                 
             else:
                 # วิเคราะห์สาเหตุที่ล้มเหลวและแก้ไขสถานการณ์
