@@ -200,10 +200,6 @@ if __name__ == "__main__":
                 success_count += 1  # type: ignore
                 print(f">>> ส่งทัพสำเร็จไปแล้ว {success_count}/{max_attack_count} ครั้ง <<<")
                 print(f">>> เติมพลังงานไปแล้ว {energy_refill_count} ครั้ง <<<")
-<<<<<<< HEAD
-                print("พักรอทัพกลับมา 3 นาที (130 วินาที)...")
-                time.sleep(130) 
-=======
                 
                 if success_count >= max_attack_count:
                     print(f"[✔] ส่งทัพครบ {max_attack_count} ครั้งแล้ว หยุดการทำงาน!")
@@ -212,7 +208,6 @@ if __name__ == "__main__":
                 
                 print("พักรอทัพกลับมา 2 นาที (130 วินาที)...")
                 time.sleep(100) 
->>>>>>> map/ss7
                 
             else:
                 # วิเคราะห์สาเหตุที่ล้มเหลวและแก้ไขสถานการณ์
