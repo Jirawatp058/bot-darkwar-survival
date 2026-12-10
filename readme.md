@@ -7,9 +7,9 @@ A Python-based automation bot for **DarkWar Survival** with a desktop GUI Launch
 ## Features
 
 - **GUI Launcher (`launcher.py`)**:
-  - Set the target number of attacks and troop-return wait duration (in seconds) directly from the UI.
+  - Set the target number of attacks, troop-return wait duration (in seconds), and desired zombie level (`Lv. 1–35`) directly from the UI.
   - Real-time color-coded log viewer with **Start / Stop** controls.
-  - Compact **live countdown timer & progress bar** while waiting for troops to return.
+  - Compact **live countdown timer & progress bar** (fixed below the log) while waiting for troops to return.
   - One-click **Update (Git Pull)** from branch `map/ss7`, including automatic `pip install -r requirements.txt` when dependencies change.
   - Quick shortcut button to open the `images/` folder.
 - **Offline Portable Windows Installer (`DarkwarBot-Setup.exe`)**:
@@ -18,7 +18,7 @@ A Python-based automation bot for **DarkWar Survival** with a desktop GUI Launch
   - Installs per-user under `%LOCALAPPDATA%\DarkwarZombieBot` (no Admin rights required, so `git pull` and `pip install` work cleanly).
 - **Automated Bot Routine (`darkwar-zombie.py`)**:
   - **Window Management**: Automatically focuses and locks the `DarkWar` window to a fixed size/position (`0, 0, 850x950`).
-  - **Auto-Attack & Enemy Power Check**: Searches zombies on the world map, checks power indicators (`good_enermy.png`, `same_enermy.png`, `warning_enermy.png`), and dispatches rallies.
+  - **Auto-Attack & Smart Level Selection**: Searches zombies on the world map, drags the level slider and reads `Lv.XX` via **RapidOCR** + fine-tunes with `[+]`/`[-]` buttons before searching, then checks power indicators (`good_enermy.png`, `same_enermy.png`, `warning_enermy.png`) and dispatches rallies.
   - **Safety Stop**: Automatically stops if `frank.png` is detected.
   - **Auto-Recovery**: Recovers from pop-ups/menus using back/world buttons and OpenCV HSV safe-ground detection.
   - **Auto-Energy Replenishment**: Uses 20-energy items automatically when prompted.
@@ -51,7 +51,8 @@ bot-darkwar-survival/
 3. Launch **Darkwar Zombie Auto-Bot** from the Desktop or Start Menu.
 4. Set:
    - **จำนวนครั้งที่ต้องการส่งทัพ** (Number of attacks, default `10`)
-   - **พักรอทัพกลับมา** (Troop-return wait time in seconds, default `100`)
+   - **พักรอทัพกลับมา** (Troop-return wait time in seconds, default `130`)
+   - **เลือกเลเวลซอมบี้ก่อนค้นหา (Lv.)** (Optional target zombie level `1–35`, dragged and verified via OCR)
 5. Click **เริ่มบอท** to start, or **อัปเดตโค้ด (Git Pull)** to pull the latest code from GitHub (`map/ss7`).
 
 > **Emergency Stop**: Click **หยุดบอท** in the launcher or move your mouse cursor to the top-left corner of the screen (PyAutoGUI failsafe).
@@ -103,6 +104,7 @@ All template screenshots and icons are stored in the `images/` directory:
 - `zoom.png` — Search/radar button to open the search menu.
 - `join.png` — Active rally/join tab.
 - `sumo_icon.png` — Zombie target tab icon.
+- `minus_btn.png`, `plus_btn.png` — Level slider `[-]` / `[+]` buttons (matched in multi-scale grayscale so both active and disabled states are detected).
 - `find.png` — Search confirmation button.
 - `rally.png` — Rally/attack button on the target.
 - `good_enermy.png`, `same_enermy.png`, `warning_enermy.png` — Enemy power indicators.

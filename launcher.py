@@ -231,6 +231,55 @@ class BotLauncherApp(tk.Tk):
             style="Card.TLabel",
         ).pack(side=tk.LEFT)
 
+        # Row 1b: Zombie Level (Slider Drag + OCR)
+        row_lvl = ttk.Frame(card, style="Card.TFrame")
+        row_lvl.pack(fill=tk.X, pady=(10, 0))
+
+        self.use_level_var = tk.BooleanVar(value=True)
+        self.use_level_check = tk.Checkbutton(
+            row_lvl,
+            text="เลือกเลเวลซอมบี้ก่อนค้นหา (Lv.):",
+            variable=self.use_level_var,
+            command=self._toggle_level_entry,
+            bg="#1F2937",
+            fg="#E5E7EB",
+            activebackground="#1F2937",
+            activeforeground="#F9FAFB",
+            selectcolor="#111827",
+            font=("Segoe UI", 10),
+            highlightthickness=0,
+            cursor="hand2",
+        )
+        self.use_level_check.pack(side=tk.LEFT)
+
+        self.target_level_var = tk.StringVar(value="35")
+        self.level_entry = tk.Spinbox(
+            row_lvl,
+            from_=1,
+            to=35,
+            textvariable=self.target_level_var,
+            width=5,
+            font=("Segoe UI", 10, "bold"),
+            bg="#111827",
+            fg="#F9FAFB",
+            disabledbackground="#1F2937",
+            disabledforeground="#6B7280",
+            insertbackground="#F9FAFB",
+            buttonbackground="#374151",
+            relief=tk.FLAT,
+            highlightthickness=1,
+            highlightbackground="#4B5563",
+        )
+        self.level_entry.pack(side=tk.LEFT, padx=(6, 10))
+
+        ttk.Label(
+            row_lvl,
+            text="(Lv. 1–35 | ลากแถบ + อ่านค่าด้วย OCR)",
+            style="Card.TLabel",
+            foreground="#9CA3AF",
+            font=("Segoe UI", 8),
+        ).pack(side=tk.LEFT)
+
         # Row 2: Start/Stop + Update + Tools
         row2 = ttk.Frame(card, style="Card.TFrame")
         row2.pack(fill=tk.X, pady=(12, 0))
@@ -477,6 +526,12 @@ class BotLauncherApp(tk.Tk):
     # ==========================================
     # Bot Execution
     # ==========================================
+    def _toggle_level_entry(self) -> None:
+        if self.bot_process is not None:
+            return
+        state = tk.NORMAL if self.use_level_var.get() else tk.DISABLED
+        self.level_entry.configure(state=state)
+
     def start_bot(self) -> None:
         if self.bot_process is not None or self.is_updating:
             return
@@ -495,6 +550,14 @@ class BotLauncherApp(tk.Tk):
             messagebox.showwarning("ค่าไม่ถูกต้อง", "กรุณาระบุเวลาพักรอทัพกลับมาเป็นตัวเลขตั้งแต่ 0 ขึ้นไป")
             return
 
+        target_level = 0
+        if self.use_level_var.get():
+            raw_lvl = self.target_level_var.get().strip()
+            if not raw_lvl.isdigit() or not (1 <= int(raw_lvl) <= 99):
+                messagebox.showwarning("ค่าไม่ถูกต้อง", "กรุณาระบุเลเวลซอมบี้เป็นตัวเลขระหว่าง 1 ถึง 99")
+                return
+            target_level = int(raw_lvl)
+
         attack_count = int(raw_count)
         wait_seconds = int(raw_wait)
 
@@ -502,11 +565,14 @@ class BotLauncherApp(tk.Tk):
         self.update_btn.configure(state=tk.DISABLED)
         self.attack_entry.configure(state=tk.DISABLED)
         self.wait_entry.configure(state=tk.DISABLED)
+        self.use_level_check.configure(state=tk.DISABLED)
+        self.level_entry.configure(state=tk.DISABLED)
         self.stop_btn.configure(state=tk.NORMAL)
         self._set_status("● กำลังรันบอท", "#B45309")
 
+        level_summary = f"Lv.{target_level}" if target_level > 0 else "ไม่ปรับ"
         self.enqueue_log(
-            f"\n=== เริ่มรัน {BOT_SCRIPT_NAME} (ตั้งเป้าส่งทัพ {attack_count} ครั้ง | พักรอทัพ {wait_seconds} วินาที) ===",
+            f"\n=== เริ่มรัน {BOT_SCRIPT_NAME} (ส่งทัพ {attack_count} ครั้ง | พักรอ {wait_seconds} วิ | ซอมบี้: {level_summary}) ===",
             "system",
         )
 
@@ -515,6 +581,7 @@ class BotLauncherApp(tk.Tk):
         env["PYTHONIOENCODING"] = "utf-8"
         env["PYTHONUTF8"] = "1"
         env["RETURN_WAIT_SECONDS"] = str(wait_seconds)
+        env["TARGET_ZOMBIE_LEVEL"] = str(target_level)
         env["BOT_LAUNCHER_MODE"] = "1"
 
         try:
@@ -599,6 +666,8 @@ class BotLauncherApp(tk.Tk):
         self.update_btn.configure(state=tk.NORMAL)
         self.attack_entry.configure(state=tk.NORMAL)
         self.wait_entry.configure(state=tk.NORMAL)
+        self.use_level_check.configure(state=tk.NORMAL)
+        self.level_entry.configure(state=tk.NORMAL if self.use_level_var.get() else tk.DISABLED)
         self.stop_btn.configure(state=tk.DISABLED)
         self._set_status("● พร้อมใช้งาน", "#065F46")
         if return_code == 0:

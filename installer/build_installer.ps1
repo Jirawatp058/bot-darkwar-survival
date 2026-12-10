@@ -127,7 +127,7 @@ if ($LASTEXITCODE -ne 0) { throw "Failed to install Python dependencies." }
 Write-Host "[*] Verifying Portable Python runtime..." -ForegroundColor Yellow
 $pythonwExe = Join-Path $PythonDir "pythonw.exe"
 if (-not (Test-Path $pythonwExe)) { throw "pythonw.exe not found in Portable Python." }
-& $pythonExe -c "import pyautogui, cv2, PIL, pywinauto, numpy, tkinter; print('ALL IMPORTS OK')"
+& $pythonExe -c "import pyautogui, cv2, PIL, pywinauto, numpy, tkinter, rapidocr_onnxruntime; print('ALL IMPORTS OK')"
 if ($LASTEXITCODE -ne 0) { throw "Import verification failed in Portable Python." }
 
 # ---------------------------------------------------------
