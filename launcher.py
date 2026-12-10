@@ -147,7 +147,7 @@ class BotLauncherApp(tk.Tk):
         card = ttk.Frame(self, style="Card.TFrame", padding=14)
         card.pack(fill=tk.X, padx=16, pady=(4, 10))
 
-        # Row 1: Attack count + Start/Stop
+        # Row 1: Settings (Attack count + Return wait time)
         row1 = ttk.Frame(card, style="Card.TFrame")
         row1.pack(fill=tk.X)
 
@@ -163,7 +163,7 @@ class BotLauncherApp(tk.Tk):
             from_=1,
             to=9999,
             textvariable=self.attack_count_var,
-            width=7,
+            width=6,
             font=("Segoe UI", 10, "bold"),
             bg="#111827",
             fg="#F9FAFB",
@@ -173,10 +173,45 @@ class BotLauncherApp(tk.Tk):
             highlightthickness=1,
             highlightbackground="#4B5563",
         )
-        self.attack_entry.pack(side=tk.LEFT, padx=(8, 16))
+        self.attack_entry.pack(side=tk.LEFT, padx=(8, 20))
+
+        ttk.Label(
+            row1,
+            text="พักรอทัพกลับมา:",
+            style="Card.TLabel",
+        ).pack(side=tk.LEFT)
+
+        self.wait_seconds_var = tk.StringVar(value="130")
+        self.wait_entry = tk.Spinbox(
+            row1,
+            from_=0,
+            to=3600,
+            increment=10,
+            textvariable=self.wait_seconds_var,
+            width=6,
+            font=("Segoe UI", 10, "bold"),
+            bg="#111827",
+            fg="#F9FAFB",
+            insertbackground="#F9FAFB",
+            buttonbackground="#374151",
+            relief=tk.FLAT,
+            highlightthickness=1,
+            highlightbackground="#4B5563",
+        )
+        self.wait_entry.pack(side=tk.LEFT, padx=(8, 6))
+
+        ttk.Label(
+            row1,
+            text="วินาที",
+            style="Card.TLabel",
+        ).pack(side=tk.LEFT)
+
+        # Row 2: Start/Stop + Update + Tools
+        row2 = ttk.Frame(card, style="Card.TFrame")
+        row2.pack(fill=tk.X, pady=(12, 0))
 
         self.start_btn = tk.Button(
-            row1,
+            row2,
             text="▶  เริ่มบอท",
             command=self.start_bot,
             bg="#10B981",
@@ -192,7 +227,7 @@ class BotLauncherApp(tk.Tk):
         self.start_btn.pack(side=tk.LEFT, padx=(0, 8))
 
         self.stop_btn = tk.Button(
-            row1,
+            row2,
             text="■  หยุดบอท",
             command=self.stop_bot,
             bg="#EF4444",
@@ -207,11 +242,7 @@ class BotLauncherApp(tk.Tk):
             state=tk.DISABLED,
             cursor="hand2",
         )
-        self.stop_btn.pack(side=tk.LEFT)
-
-        # Row 2: Update + Tools
-        row2 = ttk.Frame(card, style="Card.TFrame")
-        row2.pack(fill=tk.X, pady=(12, 0))
+        self.stop_btn.pack(side=tk.LEFT, padx=(0, 12))
 
         self.update_btn = tk.Button(
             row2,
@@ -382,16 +413,23 @@ class BotLauncherApp(tk.Tk):
             messagebox.showwarning("ค่าไม่ถูกต้อง", "กรุณาระบุจำนวนครั้งที่ต้องการส่งทัพเป็นตัวเลขมากกว่า 0")
             return
 
+        raw_wait = self.wait_seconds_var.get().strip()
+        if not raw_wait.isdigit() or int(raw_wait) < 0:
+            messagebox.showwarning("ค่าไม่ถูกต้อง", "กรุณาระบุเวลาพักรอทัพกลับมาเป็นตัวเลขตั้งแต่ 0 ขึ้นไป")
+            return
+
         attack_count = int(raw_count)
+        wait_seconds = int(raw_wait)
 
         self.start_btn.configure(state=tk.DISABLED)
         self.update_btn.configure(state=tk.DISABLED)
         self.attack_entry.configure(state=tk.DISABLED)
+        self.wait_entry.configure(state=tk.DISABLED)
         self.stop_btn.configure(state=tk.NORMAL)
         self._set_status("● กำลังรันบอท", "#B45309")
 
         self.enqueue_log(
-            f"\n=== เริ่มรัน {BOT_SCRIPT_NAME} (ตั้งเป้าส่งทัพ {attack_count} ครั้ง) ===",
+            f"\n=== เริ่มรัน {BOT_SCRIPT_NAME} (ตั้งเป้าส่งทัพ {attack_count} ครั้ง | พักรอทัพ {wait_seconds} วินาที) ===",
             "system",
         )
 
@@ -399,6 +437,7 @@ class BotLauncherApp(tk.Tk):
         env["PYTHONUNBUFFERED"] = "1"
         env["PYTHONIOENCODING"] = "utf-8"
         env["PYTHONUTF8"] = "1"
+        env["RETURN_WAIT_SECONDS"] = str(wait_seconds)
 
         try:
             self.bot_process = subprocess.Popen(
@@ -471,6 +510,7 @@ class BotLauncherApp(tk.Tk):
         self.start_btn.configure(state=tk.NORMAL)
         self.update_btn.configure(state=tk.NORMAL)
         self.attack_entry.configure(state=tk.NORMAL)
+        self.wait_entry.configure(state=tk.NORMAL)
         self.stop_btn.configure(state=tk.DISABLED)
         self._set_status("● พร้อมใช้งาน", "#065F46")
         if return_code == 0:
@@ -493,11 +533,13 @@ class BotLauncherApp(tk.Tk):
             return
 
         if not (APP_DIR / ".git").exists():
-            messagebox.showerror(
+            init_ok = messagebox.askyesno(
                 "ไม่พบโฟลเดอร์ .git",
-                f"ไม่พบโฟลเดอร์ .git ใน {APP_DIR}\nไม่สามารถดึงอัปเดตได้",
+                f"ไม่พบโฟลเดอร์ .git ใน {APP_DIR}\n\n"
+                f"ต้องการเชื่อมต่อกับ GitHub ({GIT_BRANCH}) และซิงค์ไฟล์ล่าสุดอัตโนมัติหรือไม่?",
             )
-            return
+            if not init_ok:
+                return
 
         self.is_updating = True
         self.start_btn.configure(state=tk.DISABLED)
@@ -514,73 +556,93 @@ class BotLauncherApp(tk.Tk):
         launcher_hash_before = file_sha256(launcher_file)
 
         try:
-            # Ensure public remote URL (no embedded username)
-            self._run_git(["remote", "set-url", "origin", REPO_URL])
-
-            self.enqueue_log(f"[*] git fetch origin {GIT_BRANCH} ...", "info")
-            fetch_res = self._run_git(["fetch", "origin", GIT_BRANCH])
-            if fetch_res.returncode != 0:
-                err = (fetch_res.stderr or fetch_res.stdout).strip()
-                self.enqueue_log(f"[!] ดึงข้อมูลจาก GitHub ไม่สำเร็จ:\n{err}", "error")
-                return
-
-            local_head = self._run_git(["rev-parse", "HEAD"]).stdout.strip()
-            remote_head = self._run_git(["rev-parse", f"origin/{GIT_BRANCH}"]).stdout.strip()
-
-            if local_head and remote_head and local_head == remote_head:
-                self.enqueue_log("[✔] โค้ดเป็นเวอร์ชันล่าสุดอยู่แล้ว ไม่มีการอัปเดตใหม่", "success")
-                return
-
-            self.enqueue_log(
-                f"[*] พบเวอร์ชันใหม่ ({local_head[:7]} -> {remote_head[:7]}) กำลัง pull...",
-                "system",
-            )
-
-            # Ensure we are on the target branch
-            cur_branch = self._run_git(["rev-parse", "--abbrev-ref", "HEAD"]).stdout.strip()
-            if cur_branch != GIT_BRANCH:
-                chk = self._run_git(["checkout", GIT_BRANCH])
-                if chk.returncode != 0:
-                    self._run_git(["checkout", "-B", GIT_BRANCH, f"origin/{GIT_BRANCH}"])
-
-            pull_res = self._run_git(["pull", "--ff-only", "origin", GIT_BRANCH])
-            if pull_res.returncode != 0:
-                err = (pull_res.stderr or pull_res.stdout).strip()
-                self.enqueue_log(f"[!] git pull แบบปกติไม่สำเร็จ:\n{err}", "warn")
-
-                # Ask user on UI thread whether to force reset to latest remote
-                force_decision = threading.Event()
-                user_confirmed = {"yes": False}
-
-                def ask_force() -> None:
-                    user_confirmed["yes"] = messagebox.askyesno(
-                        "พบไฟล์ที่ถูกแก้ไขในเครื่อง",
-                        "ไม่สามารถอัปเดตแบบปกติได้ เนื่องจากมีการแก้ไขไฟล์ในเครื่อง (เช่น รูปภาพใน images/ หรือไฟล์โค้ด)\n\n"
-                        "ต้องการบังคับอัปเดตให้ตรงกับ GitHub ล่าสุดหรือไม่?\n"
-                        "(คำเตือน: ไฟล์ที่แก้ไขในเครื่องจะถูกเขียนทับด้วยไฟล์จาก GitHub)",
-                    )
-                    force_decision.set()
-
-                self.after(0, ask_force)
-                force_decision.wait()
-
-                if not user_confirmed["yes"]:
-                    self.enqueue_log("[-] ยกเลิกการอัปเดต", "warn")
+            # Self-heal if .git was missing
+            if not (APP_DIR / ".git").exists():
+                self.enqueue_log("[*] กำลังตั้งค่า Git repository ใหม่...", "system")
+                init_res = self._run_git(["init"])
+                if init_res.returncode != 0:
+                    self.enqueue_log(f"[!] git init ไม่สำเร็จ:\n{init_res.stderr}", "error")
                     return
-
-                self.enqueue_log(f"[*] กำลังรีเซ็ตเป็น origin/{GIT_BRANCH} ...", "warn")
-                reset_res = self._run_git(["reset", "--hard", f"origin/{GIT_BRANCH}"])
-                if reset_res.returncode != 0:
-                    reset_err = (reset_res.stderr or reset_res.stdout).strip()
-                    self.enqueue_log(f"[!] รีเซ็ตไม่สำเร็จ:\n{reset_err}", "error")
+                self._run_git(["remote", "add", "origin", REPO_URL])
+                fetch_res = self._run_git(["fetch", "origin", GIT_BRANCH])
+                if fetch_res.returncode != 0:
+                    err = (fetch_res.stderr or fetch_res.stdout).strip()
+                    self.enqueue_log(f"[!] ดึงข้อมูลจาก GitHub ไม่สำเร็จ:\n{err}", "error")
                     return
-                if reset_res.stdout.strip():
-                    self.enqueue_log(reset_res.stdout.strip(), "info")
+                chk_res = self._run_git(["checkout", "-f", "-B", GIT_BRANCH, f"origin/{GIT_BRANCH}"])
+                if chk_res.returncode != 0:
+                    err = (chk_res.stderr or chk_res.stdout).strip()
+                    self.enqueue_log(f"[!] ซิงค์ branch {GIT_BRANCH} ไม่สำเร็จ:\n{err}", "error")
+                    return
+                self.enqueue_log("[✔] เชื่อมต่อและซิงค์โค้ดจาก GitHub สำเร็จแล้ว!", "success")
             else:
-                if pull_res.stdout.strip():
-                    self.enqueue_log(pull_res.stdout.strip(), "info")
+                # Ensure public remote URL (no embedded username)
+                self._run_git(["remote", "set-url", "origin", REPO_URL])
 
-            self.enqueue_log("[✔] อัปเดตโค้ดสำเร็จแล้ว!", "success")
+                self.enqueue_log(f"[*] git fetch origin {GIT_BRANCH} ...", "info")
+                fetch_res = self._run_git(["fetch", "origin", GIT_BRANCH])
+                if fetch_res.returncode != 0:
+                    err = (fetch_res.stderr or fetch_res.stdout).strip()
+                    self.enqueue_log(f"[!] ดึงข้อมูลจาก GitHub ไม่สำเร็จ:\n{err}", "error")
+                    return
+
+                local_head = self._run_git(["rev-parse", "HEAD"]).stdout.strip()
+                remote_head = self._run_git(["rev-parse", f"origin/{GIT_BRANCH}"]).stdout.strip()
+
+                if local_head and remote_head and local_head == remote_head:
+                    self.enqueue_log("[✔] โค้ดเป็นเวอร์ชันล่าสุดอยู่แล้ว ไม่มีการอัปเดตใหม่", "success")
+                    return
+
+                self.enqueue_log(
+                    f"[*] พบเวอร์ชันใหม่ ({local_head[:7]} -> {remote_head[:7]}) กำลัง pull...",
+                    "system",
+                )
+
+                # Ensure we are on the target branch
+                cur_branch = self._run_git(["rev-parse", "--abbrev-ref", "HEAD"]).stdout.strip()
+                if cur_branch != GIT_BRANCH:
+                    chk = self._run_git(["checkout", GIT_BRANCH])
+                    if chk.returncode != 0:
+                        self._run_git(["checkout", "-B", GIT_BRANCH, f"origin/{GIT_BRANCH}"])
+
+                pull_res = self._run_git(["pull", "--ff-only", "origin", GIT_BRANCH])
+                if pull_res.returncode != 0:
+                    err = (pull_res.stderr or pull_res.stdout).strip()
+                    self.enqueue_log(f"[!] git pull แบบปกติไม่สำเร็จ:\n{err}", "warn")
+
+                    # Ask user on UI thread whether to force reset to latest remote
+                    force_decision = threading.Event()
+                    user_confirmed = {"yes": False}
+
+                    def ask_force() -> None:
+                        user_confirmed["yes"] = messagebox.askyesno(
+                            "พบไฟล์ที่ถูกแก้ไขในเครื่อง",
+                            "ไม่สามารถอัปเดตแบบปกติได้ เนื่องจากมีการแก้ไขไฟล์ในเครื่อง (เช่น รูปภาพใน images/ หรือไฟล์โค้ด)\n\n"
+                            "ต้องการบังคับอัปเดตให้ตรงกับ GitHub ล่าสุดหรือไม่?\n"
+                            "(คำเตือน: ไฟล์ที่แก้ไขในเครื่องจะถูกเขียนทับด้วยไฟล์จาก GitHub)",
+                        )
+                        force_decision.set()
+
+                    self.after(0, ask_force)
+                    force_decision.wait()
+
+                    if not user_confirmed["yes"]:
+                        self.enqueue_log("[-] ยกเลิกการอัปเดต", "warn")
+                        return
+
+                    self.enqueue_log(f"[*] กำลังรีเซ็ตเป็น origin/{GIT_BRANCH} ...", "warn")
+                    reset_res = self._run_git(["reset", "--hard", f"origin/{GIT_BRANCH}"])
+                    if reset_res.returncode != 0:
+                        reset_err = (reset_res.stderr or reset_res.stdout).strip()
+                        self.enqueue_log(f"[!] รีเซ็ตไม่สำเร็จ:\n{reset_err}", "error")
+                        return
+                    if reset_res.stdout.strip():
+                        self.enqueue_log(reset_res.stdout.strip(), "info")
+                else:
+                    if pull_res.stdout.strip():
+                        self.enqueue_log(pull_res.stdout.strip(), "info")
+
+                self.enqueue_log("[✔] อัปเดตโค้ดสำเร็จแล้ว!", "success")
 
             # Check if requirements.txt changed -> auto pip install
             req_hash_after = file_sha256(req_file)

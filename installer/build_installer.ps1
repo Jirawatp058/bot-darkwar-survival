@@ -193,6 +193,13 @@ if ($FromRemote) {
     }
 }
 
+# Remove Hidden attribute on .git so Inno Setup always packages the Git repository
+$stagedGitDir = Join-Path $AppDir ".git"
+if (Test-Path $stagedGitDir) {
+    $gitItem = Get-Item -Force $stagedGitDir
+    $gitItem.Attributes = $gitItem.Attributes -band (-bnot [System.IO.FileAttributes]::Hidden)
+}
+
 # Remove __pycache__ inside staged app if any
 Get-ChildItem -Path $AppDir -Filter "__pycache__" -Directory -Recurse -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
 

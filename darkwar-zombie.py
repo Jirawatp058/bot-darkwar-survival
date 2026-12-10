@@ -1,3 +1,4 @@
+import os
 import pyautogui
 import time
 import cv2
@@ -183,7 +184,9 @@ if __name__ == "__main__":
         setup_game_window(GAME_NAME)
         
         max_attack_count = int(input("[?] ต้องการส่งทัพกี่ครั้ง? : "))
-        print(f"[+] ตั้งเป้าส่งทัพ {max_attack_count} ครั้ง")
+        raw_wait = os.environ.get("RETURN_WAIT_SECONDS", "130").strip()
+        return_wait_seconds = int(raw_wait) if raw_wait.isdigit() else 130
+        print(f"[+] ตั้งเป้าส่งทัพ {max_attack_count} ครั้ง | พักรอทัพกลับมา {return_wait_seconds} วินาที")
         
         is_attack: bool = True
         success_count: int = 0
@@ -206,8 +209,8 @@ if __name__ == "__main__":
                     is_attack = False
                     break
                 
-                print("พักรอทัพกลับมา 2 นาที (130 วินาที)...")
-                time.sleep(100) 
+                print(f"พักรอทัพกลับมา {return_wait_seconds} วินาที...")
+                time.sleep(return_wait_seconds)
                 
             else:
                 # วิเคราะห์สาเหตุที่ล้มเหลวและแก้ไขสถานการณ์

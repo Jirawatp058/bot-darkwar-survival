@@ -32,8 +32,10 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
 [Files]
-; Includes runtime\python, runtime\mingit, app (including .git and images\), and DarkwarBot.exe
-Source: "..\build\stage\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; Includes runtime\python, runtime\mingit, app, and DarkwarBot.exe
+Source: "..\build\stage\*"; DestDir: "{app}"; Excludes: "app\.git,app\.git\*"; Flags: ignoreversion recursesubdirs createallsubdirs
+; Explicitly include .git directory so Git Pull auto-update works immediately after offline installation
+Source: "..\build\stage\app\.git\*"; DestDir: "{app}\app\.git"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"
